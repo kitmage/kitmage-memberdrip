@@ -1,0 +1,30 @@
+.kmsc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    --kmsc-opacity: 55%;
+    --kmsc-grayscale: 100%;
+}
+@media (max-width: 1024px) {
+    .kmsc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+    .kmsc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.kmsc-card { min-width: 0; overflow-wrap: anywhere; }
+.kmsc-image { display: block; }
+.kmsc-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+.kmsc-card.scheduled-child .kmsc-image img {
+    opacity: var(--kmsc-opacity);
+    filter: grayscale(var(--kmsc-grayscale));
+}
+.kmsc-title { margin: .65em 0 0; }
+.kmsc-title a { color: inherit; }
+.kmsc-countdown { margin: .35em 0 0; font-size: .9em; }
+.kmsc-card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
