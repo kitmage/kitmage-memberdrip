@@ -1,11 +1,24 @@
 <?php
-// Standalone smoke test for the countdown helper, no WordPress installation required.
+// Standalone smoke tests for countdowns and parent access, no WordPress installation required.
 define( 'ABSPATH', __DIR__ );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
 function add_action( ...$args ) {}
 function __( $value, $domain = '' ) { return $value; }
 function _n( $one, $many, $number, $domain = '' ) { return $number === 1 ? $one : $many; }
+$mock_posts = array();
+$mock_logged_in = false;
+$mock_read = array();
+function get_post( $id ) { return $GLOBALS['mock_posts'][$id] ?? null; }
+function post_password_required( $post ) { return ! empty( $post->password_required ); }
+function is_post_type_viewable( $type ) { return $type === 'seasonal_experience'; }
+function is_post_publicly_viewable( $post ) { return $post->post_status === 'publish' && is_post_type_viewable( $post->post_type ); }
+function is_user_logged_in() { return $GLOBALS['mock_logged_in']; }
+function current_user_can( $capability, $id ) { return $capability === 'read_post' && in_array( $id, $GLOBALS['mock_read'], true ); }
+function nocache_headers() {}
+function absint( $value ) { return abs( (int) $value ); }
+function wp_unslash( $value ) { return $value; }
+function wp_send_json_error( $data, $status ) { throw new RuntimeException( 'HTTP ' . $status ); }
 require __DIR__ . '/../includes/grid.php';
 
 $now = 1700000000;
@@ -32,3 +45,43 @@ if ( kmsc_countdown( $now + 3600, $now, 'Opens in' ) !== 'Opens in 1 hour' ) {
     exit( 1 );
 }
 echo "Countdown smoke tests passed.\n";
+
+foreach ( array( 1 => 'publish', 2 => 'private', 3 => 'draft', 4 => 'future', 5 => 'private', 6 => 'publish', 7 => 'private' ) as $id => $status ) {
+    $mock_posts[$id] = (object) array(
+        'ID' => $id,
+        'post_status' => $status,
+        'post_type' => $id === 5 ? 'internal_type' : 'seasonal_experience',
+        'password_required' => in_array( $id, array( 6, 7 ), true ),
+    );
+}
+function expect_parent( $id, $allowed ) {
+    if ( (bool) kmsc_visible_parent( $id ) !== $allowed ) {
+        fwrite( STDERR, "Unexpected access for parent $id\n" );
+        exit( 1 );
+    }
+}
+expect_parent( 1, true );
+expect_parent( 2, false );
+$mock_read = array( 2, 3, 4, 5, 6, 7 );
+expect_parent( 2, false ); // Authentication is required even if a capability filter grants read.
+$mock_logged_in = true;
+expect_parent( 2, true );
+foreach ( array( 3, 4, 5, 6, 7, 999 ) as $id ) {
+    expect_parent( $id, false );
+}
+$mock_read = array();
+expect_parent( 2, false );
+$_POST = array( 'parent' => '2', 'ids' => '10' );
+foreach ( array( false, true ) as $logged_in ) {
+    $mock_logged_in = $logged_in;
+    try {
+        kmsc_check_release();
+        fwrite( STDERR, "Unauthorized release request was not denied\n" );
+        exit( 1 );
+    } catch ( RuntimeException $error ) {
+        if ( $error->getMessage() !== 'HTTP 404' ) {
+            throw $error;
+        }
+    }
+}
+echo "Parent access smoke tests passed.\n";

@@ -20,8 +20,39 @@ function kmsc_countdown( $release, $now, $prefix = 'Available in' ) {
 
 function kmsc_visible_parent( $id ) {
     $parent = get_post( $id );
-    return $parent && $parent->post_status === 'publish' && is_post_publicly_viewable( $parent ) && ! post_password_required( $parent ) ? $parent : null;
+    if ( ! $parent || post_password_required( $parent ) ) {
+        return null;
+    }
+    if ( $parent->post_status === 'publish' && is_post_publicly_viewable( $parent ) ) {
+        return $parent;
+    }
+    // Private parents are visible only to authenticated users who can read this specific post.
+    if ( $parent->post_status === 'private' && is_post_type_viewable( $parent->post_type ) &&
+        is_user_logged_in() && current_user_can( 'read_post', $parent->ID ) ) {
+        return $parent;
+    }
+    return null;
 }
+
+// Prevent normal page caching for authorized private previews. The hosting/CDN
+// must also bypass its full-page cache for private pages and logged-in visitors.
+function kmsc_private_no_cache() {
+    if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+        define( 'DONOTCACHEPAGE', true );
+    }
+    if ( ! headers_sent() ) {
+        nocache_headers();
+    }
+}
+
+add_action( 'template_redirect', function () {
+    if ( is_singular() ) {
+        $parent = kmsc_visible_parent( get_queried_object_id() );
+        if ( $parent && $parent->post_status === 'private' ) {
+            kmsc_private_no_cache();
+        }
+    }
+}, 0 );
 
 function kmsc_children( $parent, $sort = 'date' ) {
     $order = $sort === 'menu_order' ? array( 'menu_order' => 'ASC', 'date' => 'ASC', 'ID' => 'ASC' ) : array( 'date' => 'ASC', 'ID' => 'ASC' );
@@ -37,7 +68,8 @@ function kmsc_children( $parent, $sort = 'date' ) {
     return $query->posts;
 }
 
-// Read-only endpoint: never returns unpublished permalinks, titles, images or content.
+// Read-only endpoint: applies the same parent permission check as the widget.
+// Never returns unpublished permalinks, titles, images or content.
 add_action( 'wp_ajax_kmsc_check_release', 'kmsc_check_release' );
 add_action( 'wp_ajax_nopriv_kmsc_check_release', 'kmsc_check_release' );
 
@@ -67,7 +99,7 @@ function kmsc_check_release() {
     ) );
     $links = array();
     foreach ( $query->posts as $child ) {
-        if ( $child->post_status === 'publish' && (int) $child->post_parent === $parent_id && is_post_publicly_viewable( $child ) ) {
+        if ( $child->post_status === 'publish' && (int) $child->post_parent === $parent_id && $child->post_type === $parent->post_type && is_post_publicly_viewable( $child ) ) {
             $url = get_permalink( $child );
             if ( $url ) {
                 $links[ (string) $child->ID ] = esc_url_raw( $url );

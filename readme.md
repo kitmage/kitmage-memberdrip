@@ -11,11 +11,11 @@ A standalone WordPress plugin that adds the **Scheduled Child Posts** widget to 
 
 ## Create a weekly series
 
-1. Create and publish your main post (for example, Held by Winter).
+1. Create your main post (for example, Held by Winter) and publish it or set its visibility to Private for testing.
 2. Create the first child post, add a title and featured image, and write the content.
-3. In the standard WordPress post editor, find the **Scheduled Children: Parent Post** box (usually in the sidebar or below the editor). Choose your published main post. For Pages and hierarchical custom post types, use WordPress's existing Parent selector instead. Parent and child must be the same post type.
+3. In the standard WordPress post editor, find the **Scheduled Children: Parent Post** box (usually in the sidebar or below the editor). Choose your published or accessible private main post. For Pages and hierarchical custom post types, use WordPress's existing Parent selector instead. Parent and child must be the same post type.
 4. Publish the child now, or set its publication date/time in the WordPress Publish panel and click **Schedule**. Repeat for each week. Dates use the timezone in **Settings → General**.
-5. Open the published parent in Elementor. Search for **Scheduled Child Posts** and drag the widget onto the page. Leave **Parent post ID** at 0 to automatically use the current parent. For a Theme Builder preview or a grid on another page, you may enter the published parent's numeric ID.
+5. Open the published or private parent in Elementor while logged in. Search for **Scheduled Child Posts** and drag the widget onto the page. Leave **Parent post ID** at 0 to automatically use the current parent. For a Theme Builder preview or a grid on another page, you may enter the parent’s numeric ID. Private parents are only displayed to logged-in users with permission to read that post.
 6. Use the **Content** and **Style** tabs to set the columns, spacing, image aspect ratio, typography, colors, scheduled appearance and countdown prefix. Click Update.
 
 The first week can be published immediately and the rest scheduled. There is no need to update the parent each week.
@@ -25,7 +25,7 @@ The first week can be published immediately and the rest scheduled. There is no 
 - Published children: title and featured image link to the child.
 - Scheduled children: title and featured image are visible but are not links. The card, image, image wrapper, title heading and title wrapper have the CSS class `scheduled-child`. The countdown uses rounded-up whole days when at least 24 hours remain, rounded-up hours below 24 hours, and “less than an hour” below one hour.
 - Once the scheduled time passes, a child that WordPress has not yet published displays “Awaiting publication”. It never becomes clickable based only on the countdown.
-- Drafts, private posts, trashed posts and grandchildren are not included. Children without featured images display their title and countdown if applicable.
+- Draft, private and trashed **children**, and grandchildren, are not included. Private parents are supported for authorized users. Children without featured images display their title and countdown if applicable.
 - Default order: oldest publication date first. Manual order is also available (uses the native menu order, then date; ordinary posts may not have a built-in menu order editor).
 - With JavaScript enabled, the countdown updates every 15 seconds; the widget checks WordPress on load and roughly every minute for published scheduled children. When the server confirms publication, the image and title become links automatically. With JavaScript disabled, refresh the page for the current state.
 
@@ -46,6 +46,12 @@ Use Elementor's styling controls first. You can also use site-wide CSS or Elemen
 }
 ```
 
+## Private parent posts
+
+Set the parent to Private to build and test a series before making it public. WordPress decides which logged-in users have permission to read that specific parent. Both the widget and the release-check endpoint enforce that permission; unauthorized users receive no grid or release links from the plugin. Scheduled and published children behave exactly as on a published parent. Private children remain hidden. A private parent does not automatically make published children private or restrict their direct URLs.
+
+The plugin marks private previews as non-cacheable where possible. Ensure your host, CDN and page-cache plugin bypass caching for logged-in users and private pages. If you use a private parent ID in a widget on a public page, exclude that containing page from shared caching too.
+
 ## Important: scheduling, caching and privacy
 
 WordPress's own scheduled-post publishing relies on WP-Cron. If a scheduled post misses its publication time, check **Tools → Site Health**, your hosting cron configuration, and the post's status. The plugin never forces a post to publish.
@@ -56,8 +62,8 @@ This plugin is **not a membership or content-protection system**. Scheduled titl
 
 ## Quick acceptance test
 
-Create a published parent, one published child, a child scheduled for 2 days later, one scheduled for an hour or two later, and a draft. Confirm published links work, scheduled cards have no links and have the right countdown, and the draft is absent. Schedule another child for a minute or two ahead, leave the parent open, and verify it unlocks only after WordPress publishes it (allow up to about a minute for the check). Repeat on mobile and with a logged-out visitor. Test ordinary posts and Pages separately if you use both. Clear page caches when testing changes.
+Create a published parent, one published child, a child scheduled for 2 days later, one scheduled for an hour or two later, and a draft. Confirm published links work, scheduled cards have no links and have the right countdown, and the draft is absent. Schedule another child for a minute or two ahead, leave the parent open, and verify it unlocks only after WordPress publishes it (allow up to about a minute for the check). Repeat on mobile and with a logged-out visitor. Test ordinary posts and Pages separately if you use both. Clear page caches when testing changes. Repeat with a private parent: confirm the grid and release checks work as a user authorized to read the parent, and verify that a logged-out visitor or a logged-in user without read permission cannot see the grid or obtain its release links.
 
 ## Development
 
-Plugin code has no build step. PHP syntax and countdown smoke tests run in the existing GitHub Actions checks workflow. The prior experimental plugin remains in Git history.
+Plugin code has no build step. PHP syntax, countdown and parent-access smoke tests run in the existing GitHub Actions checks workflow. The prior experimental plugin remains in Git history.

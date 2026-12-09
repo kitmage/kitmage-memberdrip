@@ -16,7 +16,7 @@ class KMSC_Widget extends \Elementor\Widget_Base {
         $this->add_control( 'parent_id', array(
             'label' => __( 'Parent post ID (optional)', 'kitmage-scheduled-children' ),
             'type' => \Elementor\Controls_Manager::NUMBER, 'min' => 0, 'step' => 1, 'default' => 0,
-            'description' => __( 'Leave at 0 to use the current post. Enter an ID to preview or show another published parent.', 'kitmage-scheduled-children' ),
+            'description' => __( 'Leave at 0 to use the current post. Enter an ID to show another published parent, or a private parent you have permission to read.', 'kitmage-scheduled-children' ),
         ) );
         $this->add_control( 'sort', array(
             'label' => __( 'Order', 'kitmage-scheduled-children' ), 'type' => \Elementor\Controls_Manager::SELECT,
@@ -102,10 +102,13 @@ class KMSC_Widget extends \Elementor\Widget_Base {
             $parent_id = get_queried_object_id();
         }
         $parent = $parent_id ? kmsc_visible_parent( $parent_id ) : null;
+        if ( $parent && $parent->post_status === 'private' ) {
+            kmsc_private_no_cache();
+        }
         $children = $parent ? kmsc_children( $parent, $settings['sort'] ?? 'date' ) : array();
         if ( ! $children ) {
             if ( \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
-                echo '<p class="kmsc-empty">' . esc_html__( 'No published or scheduled children found. Publish the parent, assign its children, or enter a parent post ID.', 'kitmage-scheduled-children' ) . '</p>';
+                echo '<p class="kmsc-empty">' . esc_html__( 'No published or scheduled children found. Use a published or accessible private parent, assign its children, or enter a parent post ID.', 'kitmage-scheduled-children' ) . '</p>';
             }
             return;
         }
