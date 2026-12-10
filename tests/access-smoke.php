@@ -127,3 +127,40 @@ if ( ! defined( 'DONOTCACHEPAGE' ) || ! DONOTCACHEPAGE ) {
     exit( 1 );
 }
 echo "Metadata shortcode smoke tests passed.\n";
+
+ 
+// Featured image shortcode smoke tests.
+function get_intermediate_image_sizes() { return array( 'thumbnail', 'medium', 'medium_large', 'large', 'custom-card' ); }
+function get_the_post_thumbnail( $post, $size ) {
+    $GLOBALS['mock_thumbnail_calls'][] = array( $post->ID, $size );
+    if ( ! in_array( $post->ID, array( 1, 2, 8 ), true ) ) {
+        return '';
+    }
+    return '<img src="https://example.test/' . $size . '.jpg" alt="Example" srcset="https://example.test/image.jpg 640w" />';
+}
+function mock_image( $size ) {
+    return '<img src="https://example.test/' . $size . '.jpg" alt="Example" srcset="https://example.test/image.jpg 640w" />';
+}
+$mock_posts[8] = (object) array( 'ID' => 8, 'post_status' => 'publish', 'post_type' => 'seasonal_experience', 'post_password' => 'password' );
+$mock_posts[9] = (object) array( 'ID' => 9, 'post_status' => 'publish', 'post_type' => 'seasonal_experience' );
+$mock_thumbnail_calls = array();
+expect_meta( array( 'id' => '1', 'key' => 'featured_image' ), mock_image( 'large' ) );
+foreach ( array( 'thumbnail', 'medium', 'medium_large', 'large', 'full', 'custom-card' ) as $size ) {
+    expect_meta( array( 'id' => '1', 'key' => 'featured_image', 'size' => $size ), mock_image( $size ) );
+}
+expect_meta( array( 'id' => '1', 'key' => 'featured_image', 'size' => 'invalid' ), mock_image( 'large' ) );
+expect_meta( array( 'id' => '1', 'key' => 'featured_image', 'size' => 'medium', 'link' => 'yes' ), '<a href="https://example.test/?p=1">' . mock_image( 'medium' ) . '</a>' );
+expect_meta( array( 'id' => '1', 'key' => 'title', 'size' => 'medium' ), 'Week &lt;One&gt;' );
+expect_meta( array( 'id' => '9', 'key' => 'featured_image', 'link' => 'yes' ), '' );
+expect_meta( array( 'id' => '2', 'key' => 'featured_image' ), mock_image( 'large' ) );
+expect_meta( array( 'id' => '8', 'key' => 'featured_image' ), mock_image( 'large' ) );
+$mock_logged_in = false;
+$calls_before = count( $mock_thumbnail_calls );
+foreach ( array( 2, 3, 4, 5, 6, 7, 999 ) as $id ) {
+    expect_meta( array( 'id' => (string) $id, 'key' => 'featured_image', 'link' => 'yes' ), '' );
+}
+if ( count( $mock_thumbnail_calls ) !== $calls_before ) {
+    exit( 1 );
+}
+expect_meta( array( 'id' => '1', 'key' => '_thumbnail_id' ), '' );
+echo "Featured image shortcode smoke tests passed.\n";

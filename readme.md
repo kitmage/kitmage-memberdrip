@@ -41,10 +41,11 @@ Use `[magic_meta]` in an Elementor Shortcode widget or anywhere WordPress proces
 ```
 
 - **id**: The numeric ID of the post, page or viewable custom post type. Required.
-- **key**: The exact custom field (post meta) key. Required. Both `title` and `post_title` are reserved aliases for the built-in WordPress post title.
+- **key**: The exact custom field (post meta) key. Required. `title` and `post_title` are reserved aliases for the built-in WordPress post title; `featured_image` displays the featured image.
 - **link**: Set to `yes` to link the displayed value to that post's permalink. Defaults to `no`.
+- **size**: Featured image size only. Defaults to `large`; accepts `thumbnail`, `medium`, `medium_large`, `large`, `full`, or a registered custom image size. Unknown sizes fall back to `large`.
 
-The shortcode displays the first stored scalar value as plain text (including zero); it does not render embedded HTML, arrays or objects. Missing values and invalid IDs display nothing. Published, publicly viewable posts and authorized private posts are supported. Drafts, scheduled posts, inaccessible private posts and locked password-protected posts are excluded. Internal meta keys starting with an underscore or marked protected are excluded. Only use custom fields that are appropriate to display to visitors; non-protected custom fields are not necessarily public information. Exclude pages displaying private or password-protected values from shared page caching.
+For custom fields, the shortcode displays the first stored scalar value as plain text (including zero); it does not render embedded HTML, arrays or objects. The `featured_image` alias instead outputs native WordPress image markup. Missing values and invalid IDs display nothing. Published, publicly viewable posts and authorized private posts are supported. Drafts, scheduled posts, inaccessible private posts and locked password-protected posts are excluded. Internal meta keys starting with an underscore or marked protected are excluded. Only use custom fields that are appropriate to display to visitors; non-protected custom fields are not necessarily public information. Exclude pages displaying private or password-protected values from shared page caching.
 
 ## Styling with CSS (optional)
 
@@ -91,7 +92,7 @@ The examples below use post ID `1234` and WooCommerce product ID `5678`. Replace
 
 ### 1. Built-in keys (no custom field setup needed)
 
-These are the two built-in aliases supported by Magic Meta. They work on readable posts, pages, custom post types and WooCommerce products.
+These are the built-in aliases supported by Magic Meta. They work on readable posts, pages, custom post types and WooCommerce products.
 
 | Key | Example shortcode | Example result |
 | --- | --- | --- |
@@ -99,8 +100,21 @@ These are the two built-in aliases supported by Magic Meta. They work on readabl
 | `post_title` | `[magic_meta id="1234" key="post_title" link="yes"]` | Held by Winter (linked) |
 | `title` (product) | `[magic_meta id="5678" key="title"]` | Nightfall Bath Salts |
 | `post_title` (product) | `[magic_meta id="5678" key="post_title" link="yes"]` | Nightfall Bath Salts (linked) |
+| `featured_image` | `[magic_meta id="1234" key="featured_image"]` | Post featured image |
+| `featured_image` (product) | `[magic_meta id="5678" key="featured_image" size="medium" link="yes"]` | Linked product featured image |
 
 `link="yes"` works with any supported key, not just titles. It links the displayed value to the source post or product page, not to a URL contained in the value.
+
+### Featured image examples
+
+```text
+[magic_meta id="1234" key="featured_image"]
+[magic_meta id="1234" key="featured_image" link="yes"]
+[magic_meta id="1234" key="featured_image" size="medium_large" link="yes"]
+[magic_meta id="5678" key="featured_image" size="woocommerce_thumbnail" link="yes"]
+```
+
+The last example uses WooCommerce's registered thumbnail size when available. Other registered theme or plugin sizes work too. The default is `large`; an unrecognized size falls back to `large`. Image dimensions and cropping depend on your WordPress media settings and the available source image. WordPress provides native image markup, alt text and responsive image attributes where available. If no featured image is assigned, nothing is displayed (no placeholder or empty link). The same post visibility checks apply as for text values. The shortcode does not change the visibility of media files at their direct URLs.
 
 ### 2. Useful custom fields for posts, pages and articles
 
@@ -152,7 +166,7 @@ Custom release dates are display text only; they do not control the scheduled ch
 
 ### 4. WooCommerce products: available without custom setup
 
-For published, publicly viewable products, the built-in title aliases also work. WooCommerce ordinarily stores the product's sales count in the unprefixed `total_sales` post meta key, so this can also be displayed if it is present and not marked protected on your site.
+For published, publicly viewable products, the built-in title and featured image aliases also work. WooCommerce ordinarily stores the product's sales count in the unprefixed `total_sales` post meta key, so this can also be displayed if it is present and not marked protected on your site.
 
 | Key | Example shortcode | Example result |
 | --- | --- | --- |
@@ -214,7 +228,7 @@ Magic Meta deliberately blocks internal/protected metadata and does not automati
 | `post_name`, `slug` | URL slug | No built-in alias |
 | `post_status`, `post_type`, `post_parent` | Core post properties | No built-in alias |
 | `permalink`, `url` | Post URL | No built-in alias; use `link="yes"` |
-| `_thumbnail_id` | Featured image attachment ID | Protected |
+| `_thumbnail_id` | Featured image attachment ID | Protected; use `featured_image` to display the image |
 | `category`, `post_tag`, `product_cat`, `product_tag` | Taxonomy terms | No taxonomy lookup |
 | `_sku` | WooCommerce SKU | Protected |
 | `_price` | Active stored product price | Protected |
@@ -268,7 +282,7 @@ Also available: [magic_meta id="5678" key="title" link="yes"]
 
 - A blank result usually means the ID or key is incorrect, the field has no value, the value is an array/object, the key is protected, or the source post is not readable by the current visitor.
 - Field names should match the stored key exactly; use consistent lowercase names with underscores between words.
-- Values are escaped plain text, not rendered HTML. Numeric values are not automatically formatted as money, units, dates or percentages.
+- Title and custom field values are escaped plain text, not rendered HTML. The `featured_image` alias renders a native WordPress image. Numeric values are not automatically formatted as money, units, dates or percentages.
 - When multiple values share the same meta key, only the first stored value is displayed.
 - `link="yes"` links to the source post or product permalink, not to a file, checkout link, field URL or add-to-cart action.
 - The shortcode follows the plugin's normal WordPress visibility checks. It is not an additional WooCommerce catalog-visibility, purchase or membership permission check. Only embed information that your intended audience is allowed to see.
