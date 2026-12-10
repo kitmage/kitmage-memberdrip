@@ -85,3 +85,45 @@ foreach ( array( false, true ) as $logged_in ) {
     }
 }
 echo "Parent access smoke tests passed.\n";
+
+ 
+// Metadata shortcode smoke tests.
+function add_shortcode( $tag, $callback ) { $GLOBALS['mock_shortcodes'][$tag] = $callback; }
+function shortcode_atts( $defaults, $atts, $tag = '' ) { return array_merge( $defaults, array_intersect_key( $atts, $defaults ) ); }
+function get_the_title( $post ) { return 'Week <One>'; }
+function is_protected_meta( $key, $type ) { return $key === 'protected'; }
+function get_post_meta( $id, $key, $single ) {
+    $values = array( 'subtitle' => 'Rest & wonder', 'zero' => '0', 'array' => array( 'a' ), '_secret' => 'hidden', 'protected' => 'hidden' );
+    return $values[$key] ?? '';
+}
+function esc_html( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
+function esc_url( $value ) { return $value; }
+function get_permalink( $post ) { return 'https://example.test/?p=' . $post->ID; }
+require __DIR__ . '/../includes/magic-meta.php';
+function expect_meta( $atts, $expected ) {
+    $actual = kmsc_magic_meta( $atts );
+    if ( $actual !== $expected ) {
+        fwrite( STDERR, 'Unexpected shortcode result: ' . var_export( $actual, true ) . "\n" );
+        exit( 1 );
+    }
+}
+if ( ( $mock_shortcodes['magic_meta'] ?? '' ) !== 'kmsc_magic_meta' ) {
+    exit( 1 );
+}
+expect_meta( array( 'id' => '1', 'key' => 'title' ), 'Week &lt;One&gt;' );
+expect_meta( array( 'id' => '1', 'key' => 'post_title', 'link' => 'yes' ), '<a href="https://example.test/?p=1">Week &lt;One&gt;</a>' );
+expect_meta( array( 'id' => '1', 'key' => 'subtitle' ), 'Rest &amp; wonder' );
+expect_meta( array( 'id' => '1', 'key' => 'zero' ), '0' );
+foreach ( array( 'missing', 'array', '_secret', 'protected', '' ) as $key ) {
+    expect_meta( array( 'id' => '1', 'key' => $key ), '' );
+}
+foreach ( array( '', '0', '-1', '1x', '999', '2', '3', '4', '5', '6', '7' ) as $id ) {
+    expect_meta( array( 'id' => $id, 'key' => 'title', 'link' => 'yes' ), '' );
+}
+$mock_logged_in = true;
+$mock_read = array( 2 );
+expect_meta( array( 'id' => '2', 'key' => 'subtitle' ), 'Rest &amp; wonder' );
+if ( ! defined( 'DONOTCACHEPAGE' ) || ! DONOTCACHEPAGE ) {
+    exit( 1 );
+}
+echo "Metadata shortcode smoke tests passed.\n";

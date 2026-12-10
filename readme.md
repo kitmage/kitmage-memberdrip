@@ -29,6 +29,23 @@ The first week can be published immediately and the rest scheduled. There is no 
 - Default order: oldest publication date first. Manual order is also available (uses the native menu order, then date; ordinary posts may not have a built-in menu order editor).
 - With JavaScript enabled, the countdown updates every 15 seconds; the widget checks WordPress on load and roughly every minute for published scheduled children. When the server confirms publication, the image and title become links automatically. With JavaScript disabled, refresh the page for the current state.
 
+## Display a post title or custom field with a shortcode
+
+Use `[magic_meta]` in an Elementor Shortcode widget or anywhere WordPress processes shortcodes. This feature does not require Elementor.
+
+```text
+[magic_meta id="1234" key="title" link="yes"]
+[magic_meta id="1234" key="title"]
+[magic_meta id="1234" key="subtitle"]
+[magic_meta id="1234" key="subtitle" link="yes"]
+```
+
+- **id**: The numeric ID of the post, page or viewable custom post type. Required.
+- **key**: The exact custom field (post meta) key. Required. Both `title` and `post_title` are reserved aliases for the built-in WordPress post title.
+- **link**: Set to `yes` to link the displayed value to that post's permalink. Defaults to `no`.
+
+The shortcode displays the first stored scalar value as plain text (including zero); it does not render embedded HTML, arrays or objects. Missing values and invalid IDs display nothing. Published, publicly viewable posts and authorized private posts are supported. Drafts, scheduled posts, inaccessible private posts and locked password-protected posts are excluded. Internal meta keys starting with an underscore or marked protected are excluded. Only use custom fields that are appropriate to display to visitors; non-protected custom fields are not necessarily public information. Exclude pages displaying private or password-protected values from shared page caching.
+
 ## Styling with CSS (optional)
 
 Titles use Elementor's global Primary font family by default; scheduled titles default to gray (#767676). Override either in the widget's Style → Title controls. Use Elementor's styling controls first. You can also use site-wide CSS or Elementor Pro Custom CSS. Useful selectors:
@@ -66,4 +83,4 @@ Create a published parent, one published child, a child scheduled for 2 days lat
 
 ## Development
 
-Plugin code has no build step. PHP syntax, countdown and parent-access smoke tests run in the existing GitHub Actions checks workflow. The prior experimental plugin remains in Git history.
+Plugin code has no build step. PHP syntax, countdown, parent-access and metadata shortcode smoke tests run in the existing GitHub Actions checks workflow. The prior experimental plugin remains in Git history.
