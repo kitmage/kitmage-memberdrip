@@ -2,7 +2,7 @@
 /**
  * Plugin Name: KitMage Scheduled Children
  * Description: An Elementor grid of published and scheduled child posts with automatic release countdowns, plus a post metadata shortcode.
- * Version: 1.0.4
+ * Version: 1.0.5
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: KitMage
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KMSC_VERSION', '1.0.4' );
+define( 'KMSC_VERSION', '1.0.5' );
 
 add_action( 'init', function () {
     wp_register_style( 'kmsc-grid', plugins_url( 'assets/grid.css', __FILE__ ), array(), KMSC_VERSION );

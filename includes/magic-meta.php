@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Return a readable post's featured image, title or scalar custom field.
+ * Return a readable post's featured image, title, product description or scalar custom field.
  */
 function kmsc_magic_meta( $atts ) {
     $atts = shortcode_atts( array(
@@ -23,7 +23,21 @@ function kmsc_magic_meta( $atts ) {
         return '';
     }
 
-    if ( $key === 'featured_image' ) {
+    $link = strtolower( trim( (string) $atts['link'] ) ) === 'yes';
+    $is_description = $post->post_type === 'product' && in_array( $key, array( 'description', 'short_description' ), true );
+
+    if ( $is_description ) {
+        // WooCommerce stores the long and short descriptions in these native fields.
+        // Do not run the_content or shortcodes: embedded Magic Meta calls could recurse.
+        $value = $key === 'description' ? $post->post_content : $post->post_excerpt;
+        if ( trim( $value ) === '' ) {
+            return '';
+        }
+        $output = wp_kses_post( wpautop( $value ) );
+        if ( trim( $output ) === '' ) {
+            return '';
+        }
+    } elseif ( $key === 'featured_image' ) {
         $size = trim( (string) $atts['size'] );
         if ( $size !== 'full' && ! in_array( $size, get_intermediate_image_sizes(), true ) ) {
             $size = 'large';
@@ -54,10 +68,23 @@ function kmsc_magic_meta( $atts ) {
         kmsc_private_no_cache();
     }
 
-
-    if ( strtolower( trim( (string) $atts['link'] ) ) === 'yes' ) {
+    if ( $link ) {
         $url = esc_url( get_permalink( $post ) ?: '' );
         if ( $url !== '' ) {
+            if ( $is_description ) {
+                // Avoid nested links and interactive controls inside the outer product link.
+                $allowed = wp_kses_allowed_html( 'post' );
+                foreach ( array( 'a', 'button', 'input', 'select', 'textarea', 'label', 'form', 'audio', 'video', 'details', 'summary', 'iframe', 'embed', 'object' ) as $tag ) {
+                    unset( $allowed[ $tag ] );
+                }
+                foreach ( $allowed as &$attributes ) {
+                    if ( is_array( $attributes ) ) {
+                        unset( $attributes['tabindex'], $attributes['usemap'], $attributes['contenteditable'] );
+                    }
+                }
+                unset( $attributes );
+                $output = wp_kses( $output, $allowed );
+            }
             $output = '<a href="' . $url . '">' . $output . '</a>';
         }
     }

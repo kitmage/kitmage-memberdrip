@@ -11,7 +11,7 @@ $mock_logged_in = false;
 $mock_read = array();
 function get_post( $id ) { return $GLOBALS['mock_posts'][$id] ?? null; }
 function post_password_required( $post ) { return ! empty( $post->password_required ); }
-function is_post_type_viewable( $type ) { return $type === 'seasonal_experience'; }
+function is_post_type_viewable( $type ) { return in_array( $type, array( 'seasonal_experience', 'product' ), true ); }
 function is_post_publicly_viewable( $post ) { return $post->post_status === 'publish' && is_post_type_viewable( $post->post_type ); }
 function is_user_logged_in() { return $GLOBALS['mock_logged_in']; }
 function current_user_can( $capability, $id ) { return $capability === 'read_post' && in_array( $id, $GLOBALS['mock_read'], true ); }
@@ -93,7 +93,7 @@ function shortcode_atts( $defaults, $atts, $tag = '' ) { return array_merge( $de
 function get_the_title( $post ) { return 'Week <One>'; }
 function is_protected_meta( $key, $type ) { return $key === 'protected'; }
 function get_post_meta( $id, $key, $single ) {
-    $values = array( 'subtitle' => 'Rest & wonder', 'zero' => '0', 'array' => array( 'a' ), '_secret' => 'hidden', 'protected' => 'hidden' );
+    $values = array( 'subtitle' => 'Rest & wonder', 'description' => 'Custom description', 'short_description' => 'Custom short description', 'zero' => '0', 'array' => array( 'a' ), '_secret' => 'hidden', 'protected' => 'hidden' );
     return $values[$key] ?? '';
 }
 function esc_html( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
@@ -164,3 +164,42 @@ if ( count( $mock_thumbnail_calls ) !== $calls_before ) {
 }
 expect_meta( array( 'id' => '1', 'key' => '_thumbnail_id' ), '' );
 echo "Featured image shortcode smoke tests passed.\n";
+
+
+// Product description shortcode smoke tests (WordPress formatting functions are mocked).
+function wpautop( $value ) {
+    return '<p>' . $value . '</p>';
+}
+function wp_kses_allowed_html( $context ) {
+    return array( 'p' => array(), 'strong' => array(), 'a' => array( 'href' => true ) );
+}
+function wp_kses( $value, $allowed ) {
+    return strip_tags( $value, array_keys( $allowed ) );
+}
+function wp_kses_post( $value ) {
+    return wp_kses( $value, wp_kses_allowed_html( 'post' ) );
+}
+$mock_posts[10] = (object) array(
+    'ID' => 10, 'post_status' => 'publish', 'post_type' => 'product',
+    'post_content' => 'Full <strong>description</strong> <a href="https://example.test/more">more</a>',
+    'post_excerpt' => 'Short <strong>description</strong>',
+);
+$mock_posts[11] = (object) array( 'ID' => 11, 'post_status' => 'publish', 'post_type' => 'product', 'post_content' => '', 'post_excerpt' => '   ' );
+foreach ( array( 12 => 'private', 13 => 'future', 14 => 'draft', 15 => 'publish' ) as $id => $status ) {
+    $mock_posts[$id] = (object) array( 'ID' => $id, 'post_status' => $status, 'post_type' => 'product', 'post_content' => 'Hidden', 'post_excerpt' => 'Hidden', 'password_required' => $id === 15 );
+}
+expect_meta( array( 'id' => '10', 'key' => 'description' ), '<p>Full <strong>description</strong> <a href="https://example.test/more">more</a></p>' );
+expect_meta( array( 'id' => '10', 'key' => 'short_description' ), '<p>Short <strong>description</strong></p>' );
+expect_meta( array( 'id' => '10', 'key' => 'description', 'link' => 'yes' ), '<a href="https://example.test/?p=10"><p>Full <strong>description</strong> more</p></a>' );
+expect_meta( array( 'id' => '10', 'key' => 'short_description', 'link' => 'yes' ), '<a href="https://example.test/?p=10"><p>Short <strong>description</strong></p></a>' );
+foreach ( array( 'description', 'short_description' ) as $key ) {
+    foreach ( array( 11, 12, 13, 14, 15 ) as $id ) {
+        expect_meta( array( 'id' => (string) $id, 'key' => $key, 'link' => 'yes' ), '' );
+    }
+}
+expect_meta( array( 'id' => '1', 'key' => 'description' ), 'Custom description' );
+expect_meta( array( 'id' => '1', 'key' => 'short_description' ), 'Custom short description' );
+$mock_logged_in = true;
+$mock_read = array( 12 );
+expect_meta( array( 'id' => '12', 'key' => 'description' ), '<p>Hidden</p>' );
+echo "Product description shortcode smoke tests passed.\n";
