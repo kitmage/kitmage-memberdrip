@@ -31,14 +31,14 @@ The first week can be published immediately and the rest scheduled. There is no 
 
 ## Styling with CSS (optional)
 
-Use Elementor's styling controls first. You can also use site-wide CSS or Elementor Pro Custom CSS. Useful selectors:
+Titles use Elementor's global Primary font family by default; scheduled titles default to gray (#767676). Override either in the widget's Style → Title controls. Use Elementor's styling controls first. You can also use site-wide CSS or Elementor Pro Custom CSS. Useful selectors:
 
 ```css
 .kmsc-card.scheduled-child .kmsc-image img {
     opacity: .45;
     filter: grayscale(100%);
 }
-.kmsc-card.scheduled-child .kmsc-title {
+.kmsc-card.scheduled-child .kmsc-title-link {
     color: #666;
 }
 .kmsc-countdown {

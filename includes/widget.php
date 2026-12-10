@@ -73,8 +73,8 @@ class KMSC_Widget extends \Elementor\Widget_Base {
         $this->end_controls_section();
 
         $this->start_controls_section( 'title_style', array( 'label' => __( 'Title', 'kitmage-scheduled-children' ), 'tab' => \Elementor\Controls_Manager::TAB_STYLE ) );
-        $this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'title_typography', 'selector' => '{{WRAPPER}} .kmsc-title' ) );
-        foreach ( array( 'title_color' => array( 'Color', '.kmsc-title' ), 'hover_color' => array( 'Link hover color', '.kmsc-title a:hover' ), 'scheduled_title_color' => array( 'Scheduled title color', '.kmsc-title.scheduled-child' ) ) as $key => $control ) {
+        $this->add_group_control( \Elementor\Group_Control_Typography::get_type(), array( 'name' => 'title_typography', 'selector' => '{{WRAPPER}} .kmsc-title .kmsc-title-link' ) );
+        foreach ( array( 'title_color' => array( 'Color', '.kmsc-title' ), 'hover_color' => array( 'Link hover color', '.kmsc-title a:hover' ), 'scheduled_title_color' => array( 'Scheduled title color', '.kmsc-title .kmsc-title-link.scheduled-child' ) ) as $key => $control ) {
             $this->add_control( $key, array( 'label' => $control[0], 'type' => \Elementor\Controls_Manager::COLOR, 'selectors' => array( '{{WRAPPER}} ' . $control[1] => 'color: {{VALUE}};' ) ) );
         }
         $this->end_controls_section();

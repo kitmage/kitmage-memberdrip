@@ -25,6 +25,10 @@
     filter: grayscale(var(--kmsc-grayscale));
 }
 .kmsc-title { margin: .65em 0 0; }
-.kmsc-title a { color: inherit; }
+.kmsc-title .kmsc-title-link {
+    font-family: var(--e-global-typography-primary-font-family, inherit);
+    color: inherit;
+}
+.kmsc-title .kmsc-title-link.scheduled-child { color: #767676; }
 .kmsc-countdown { margin: .35em 0 0; font-size: .9em; }
 .kmsc-card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
